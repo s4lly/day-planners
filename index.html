@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Day planners</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Day planners">
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--ink:light-dark(#16171a,#ecebe8);--mute:light-dark(#5b5e66,#a5a8ae);--hair:light-dark(#e6e6e3,#2a2c30);--panel:light-dark(#f4f4f2,#1a1c1f);--band:#b01c18;--ok:light-dark(#1c7a45,#5cc98a);--red:light-dark(#c8211d,#ff7a70)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+.in{max-width:720px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left))}
+header{background:var(--band);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 28px) 0 24px}
+h1{font:800 clamp(38px,9vw,56px)/1.05 Archivo,Inter,sans-serif;letter-spacing:-.02em;margin:0}
+header p{margin:8px 0 0}
+ol{list-style:none;margin:0;padding:8px 0}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;border-bottom:1px solid var(--hair)}
+li a{display:block;padding:14px 0;color:inherit;text-decoration:none}
+li a:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+li b{font:700 22px/1.2 Archivo,Inter,sans-serif;letter-spacing:-.01em}
+li b span{font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei";font-weight:600;font-size:.8em;margin-left:.4em;color:var(--mute)}
+li small{display:block;font-size:14px;color:var(--mute)}
+.st{font-size:14px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.st.ok{color:var(--ok);font-weight:600}
+.save{background:var(--panel);border-radius:12px;padding:18px;margin:20px 0}
+.save h2{font:700 20px/1.2 Archivo,Inter,sans-serif;margin:0 0 6px}
+.save p{margin:0 0 12px;font-size:15px}
+button{font:600 16px Inter,system-ui,sans-serif;color:var(--bg);background:var(--ink);border:0;border-radius:8px;min-height:48px;padding:10px 18px;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+progress{width:100%;height:10px;margin-top:14px;accent-color:var(--red)}
+#msg{margin:8px 0 0;font-size:14px;min-height:1.5em}
+</style></head><body>
+<header><div class="in"><h1>Day planners</h1><p>Six cities, 26 Dec to 10 Jan</p></div></header>
+<main class="in">
+<ol><li><a href="shanghai/"><b>Shanghai<span lang="zh">上海</span></b><small>26 – 29 Dec</small></a><span class="st" id="s-shanghai"></span></li><li><a href="beijing/"><b>Beijing<span lang="zh">北京</span></b><small>29 – 31 Dec</small></a><span class="st" id="s-beijing"></span></li><li><a href="wuhan/"><b>Wuhan<span lang="zh">武汉</span></b><small>31 Dec – 2 Jan</small></a><span class="st" id="s-wuhan"></span></li><li><a href="chongqing/"><b>Chongqing<span lang="zh">重庆</span></b><small>2 – 4 Jan</small></a><span class="st" id="s-chongqing"></span></li><li><a href="chengdu/"><b>Chengdu<span lang="zh">成都</span></b><small>4 – 7 Jan</small></a><span class="st" id="s-chengdu"></span></li><li><a href="hongkong/"><b>Hong Kong<span lang="zh">香港</span></b><small>7 – 10 Jan</small></a><span class="st" id="s-hongkong"></span></li></ol>
+<section class="save"><h2>Save for offline</h2>
+<p>Keeps every page, map and photo on this phone (about 72 MB), so the planners open with no internet. On iPhone, first tap Share, then Add to Home Screen, and do this from the Home Screen icon.</p>
+<button id="go">Save all six cities</button><progress id="bar" max="1" value="0" hidden></progress><p id="msg" role="status"></p></section>
+</main>
+<script>
+{
+const msg=document.getElementById('msg'),go=document.getElementById('go'),bar=document.getElementById('bar');
+const root=new URL('./',location.href).href;let A={};
+const key=p=>root+p+'?v='+A[p];
+const city=p=>p.split('/')[0];
+async function count(){
+  const c=await caches.open('planner-images'),have=new Set((await c.keys()).map(r=>r.url)),t={};
+  for(const p in A){const k=city(p);t[k]=t[k]||[0,0];t[k][1]++;if(have.has(key(p)))t[k][0]++}
+  let n=0,all=0;
+  for(const k in t){const[h,a]=t[k],el=document.getElementById('s-'+k);n+=h;all+=a;el.textContent=h===a?'Saved':h?h+' of '+a:'Not saved';el.className='st'+(h===a?' ok':'')}
+  if(all&&n===all){go.textContent='All saved on this phone';go.disabled=true}
+  return [n,all,have];
+}
+async function grab(c,p){
+  for(let i=0;i<3;i++){try{
+    const r=await fetch(root+p+'?v='+A[p],{signal:AbortSignal.timeout(60000)});
+    if(!r.ok)throw 0;await c.put(key(p),r);return true}catch(e){if(e&&e.name==='QuotaExceededError')throw e}}
+  return false;
+}
+go.onclick=async()=>{
+  go.disabled=true;go.textContent='Saving…';msg.textContent='Keep this page open.';
+  try{
+    if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist();
+    await navigator.serviceWorker.ready;
+    const c=await caches.open('planner-images'),[n0,all,have]=await count();
+    const q=Object.keys(A).filter(p=>!have.has(key(p)));let n=n0,bad=0;
+    bar.hidden=false;bar.max=all;bar.value=n;
+    await Promise.all(Array.from({length:6},async()=>{for(let p;p=q.shift();){if(await grab(c,p))n++;else bad++;bar.value=n;msg.textContent=n+' of '+all+' saved. Keep this page open.'}}));
+    const[h,a]=await count();
+    if(h===a){msg.textContent='Done. Test it now: turn on airplane mode and open a city.'}
+    else{go.disabled=false;go.textContent='Try the rest again';msg.textContent=(a-h)+' files did not download. The connection may be weak.'}
+  }catch(e){go.disabled=false;go.textContent='Try again';msg.textContent=e&&e.name==='QuotaExceededError'?'This phone is out of space for websites. Free some storage and try again.':'Saving failed. Check the connection and try again.'}
+};
+(async()=>{
+  if(!('serviceWorker'in navigator)||!('caches'in window)){go.disabled=true;msg.textContent='This browser cannot save pages offline. Open this page in Safari or Chrome.';return}
+  try{A=await(await fetch('images.json')).json();await count()}catch(e){go.disabled=true;msg.textContent='Could not load the file list. Reload when you are online.'}
+})();
+}
+</script></body></html>
